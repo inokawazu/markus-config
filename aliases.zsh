@@ -9,6 +9,16 @@ is_command wolframscript && alias wsf="wolframscript -f"
 # grep through all aliases
 alias alig="alias | grep"
 
+# reload current shell configuration
+reload() {
+    case "$(ps -p $$ -o comm= 2>/dev/null)" in
+        *zsh) exec zsh ;;
+        *bash) exec bash ;;
+        *fish) exec fish ;;
+        *) exec "${SHELL:-sh}" ;;
+    esac
+}
+
 # tmux aliases
 if is_command tmux
 then
@@ -42,7 +52,7 @@ alias file="file -S"
 alias getip='echo $( curl -s "https://api.myip.com" )'
 
 # media playback
-is_command mpa && alias mpa="mpv --no-video"
+is_command mpv && alias mpa="mpv --no-video"
 is_command yt-dlp && alias youtube-mp3="yt-dlp --extract-audio --audio-format mp3"
 
 # vim is old

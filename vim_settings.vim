@@ -92,7 +92,10 @@ nnoremap <leader><leader> <Plug>NormalModeSendToTmux
 Plug 'nvim-treesitter/nvim-treesitter', {'do': ':TSUpdate'}
 
 " COC
-Plug 'neoclide/coc.nvim', {'branch': 'release'}
+let s:coc_available = executable(get(g:, 'coc_node_path', 'node'))
+if s:coc_available
+  Plug 'neoclide/coc.nvim', {'branch': 'release'}
+endif
 
 " Sagemath
 Plug 'petRUShka/vim-sage'
@@ -121,6 +124,7 @@ colorscheme sonokai
 nnoremap <C-p> :b#<CR>
 
 " COC Settings
+if s:coc_available
 " https://raw.githubusercontent.com/neoclide/coc.nvim/master/doc/coc-example-config.vim
 " May need for Vim (not Neovim) since coc.nvim calculates byte offset by count
 " utf-8 byte sequence
@@ -270,6 +274,7 @@ command! -nargs=? Fold :call     CocAction('fold', <f-args>)
 
 " Add `:OR` command for organize imports of the current buffer
 command! -nargs=0 OR   :call     CocActionAsync('runCommand', 'editor.action.organizeImport')
+endif
 
 " tex remap
 

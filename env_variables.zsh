@@ -23,3 +23,9 @@ PATH=$HOME/Scripts:$PATH
 
 # julia env variables
 export JULIA_NUM_THREADS=4
+
+# OpenCode secrets (API keys) for {env:...} refs in opencode config
+[ -f "$HOME/.config/opencode/secrets.env" ] && source "$HOME/.config/opencode/secrets.env"
+
+# Env secrets
+[ -f "$HOME/.secrets.env" ] && source "$HOME/.secrets.env"

@@ -1,64 +1,59 @@
-#!/bin/env zsh
+#!/usr/bin/env zsh
+set -uo pipefail
 
-#strict mode
-set -euo pipefail
-
-SCRIPT_DIR=$(dirname -- $(readlink -fn -- "$0"))
-
-create_file() {
-    target_file=$1
-    shift
-    mkdir -p $(dirname $target_file)
-    touch $target_file
+export CONFIG_ROOT=${0:A:h}
+export CONFIG_DRY_RUN=0 CONFIG_INSTALL=0
+typeset -a components
+available=("$CONFIG_ROOT"/install_scripts/components/*.zsh(N:t:r))
+assume_yes=0
+usage() {
+    cat <<'EOF'
+Usage: ./setup.zsh [--yes] [--dry-run] [--install] [component ...]
+Without components, select all. By default, confirm each component.
+  --yes       Run selected components without prompting
+  --dry-run   Preview changes without downloads or writes
+  --install   Allow optional application/plugin installation
+  --list      List available components
+Missing prerequisites are reported and skipped; dependencies are never installed.
+EOF
+    print -- "Components: ${available[*]}"
 }
-
-install_source_file() {
-    # arguments: source_file target_file template
-    source_file=$1
-    shift
-    target_file=$1
-    shift
-    template=$1
-
-    if read -q "reply?Would you like to install $source_file to $target_file (y/n): "
-    then
-        echo "\n Installed $source_file to $target_file"
-        create_file $target_file
-        printf "$template\n" $SCRIPT_DIR/$source_file >> $target_file
-    else
-        echo
+for arg in "$@"; do
+    case "$arg" in
+        --yes) assume_yes=1 ;;
+        --dry-run) export CONFIG_DRY_RUN=1 ;;
+        --install) export CONFIG_INSTALL=1 ;;
+        --list) print -l -- "${available[@]}"; exit 0 ;;
+        --help|-h) usage; exit 0 ;;
+        *)
+            if (( ${available[(Ie)$arg]} )); then
+                components+=("$arg")
+            else
+                print -u2 -- "Unknown argument: $arg"; usage; exit 2
+            fi
+            ;;
+    esac
+done
+[[ $(uname -s) == Linux ]] || { print -u2 'Only Linux is supported.'; exit 1; }
+(( ${#components} )) || components=("${available[@]}")
+typeset -U components
+failed=0
+for component in "${components[@]}"; do
+    if (( ! assume_yes && ! CONFIG_DRY_RUN )); then
+        [[ -t 0 ]] || { print -u2 'Use --yes for noninteractive setup.'; exit 2; }
+        read -q "reply?Set up $component? [y/N] "
+        answer=$?
+        print
+        (( answer == 0 )) || continue
     fi
-}
-
-install_zsh_source_file() {
-    install_source_file $1 $2 "source %s"
-}
-
-if read -q "reply?Would you like to set up zsh files? (y/n): "
-then
-    echo
-    if read -q "reply?Would you like to set up antigen? (y/n): "
-    then
-        curl -sfL git.io/antigen > ~/.antigen.zsh
+    print -- "== $component =="
+    zsh "$CONFIG_ROOT/install_scripts/components/$component.zsh"
+    result=$?
+    if (( result == 77 )); then
+        print -- "Skipped $component."
+    elif (( result != 0 )); then
+        print -u2 -- "Failed: $component"
+        failed=1
     fi
-
-    echo
-    for zsh_file in antigen.zsh aliases.zsh env_variables.zsh key_bindings.zsh
-    do
-        install_zsh_source_file $zsh_file ~/.zshrc
-    done
-fi
-echo
-echo
-
-# sourcing vim
-install_source_file vim_settings.vim ~/.vimrc "source %s"
-
-# sourcing nvim
-install_source_file nvim/init.lua ~/.config/nvim/init.lua 'dofile("%s")'
-
-#Add tmux config file
-install_source_file tmux.conf ~/.tmux.conf "source %s"
-
-# julia 
-install_source_file startup.jl ~/.julia/config/startup.jl 'include("%s")'
+done
+exit "$failed"

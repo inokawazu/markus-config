@@ -70,6 +70,7 @@ Plug 'tpope/vim-commentary'
 Plug 'lluchs/vim-wren'
 Plug 'lervag/vimtex'
 Plug 'rsmenon/vim-mathematica'
+Plug 'JuliaEditorSupport/julia-vim'
 
 " easy to put in brackets
 Plug 'tpope/vim-surround'
